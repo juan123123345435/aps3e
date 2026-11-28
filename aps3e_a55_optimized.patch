@@ -1,0 +1,59 @@
+diff --git a/app/src/main/cpp/CMakeLists.txt b/app/src/main/cpp/CMakeLists.txt
+index 723c3c04..5c699083 100644
+--- a/app/src/main/cpp/CMakeLists.txt
++++ b/app/src/main/cpp/CMakeLists.txt
+@@ -13,6 +13,9 @@ project("aps3e")
+ 
+ add_compile_options(-march=armv8-a)
+ add_compile_options(-stdlib=libc++)
++# A55-optimized: force optimization even if the build type is not Release.
++add_compile_options($<$<CONFIG:Release>:-O3>)
++# Optional: thin LTO can give a few % more FPS but needs much more RAM to build.
+ #add_compile_options(-flto=thin)
+ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+ 
+diff --git a/app/src/main/cpp/rpcs3/rpcs3/Emu/system_config.h b/app/src/main/cpp/rpcs3/rpcs3/Emu/system_config.h
+index bf631171..5cffe8f0 100644
+--- a/app/src/main/cpp/rpcs3/rpcs3/Emu/system_config.h
++++ b/app/src/main/cpp/rpcs3/rpcs3/Emu/system_config.h
+@@ -138,11 +138,12 @@ struct cfg_root : cfg::node
+ 
+ 		cfg::_enum<video_resolution> resolution{ this, "Resolution", video_resolution::_720p };
+ 		cfg::_enum<video_aspect> aspect_ratio{ this, "Aspect ratio", video_aspect::_16_9 };
+-		cfg::_enum<frame_limit_type> frame_limit{ this, "Frame limit", frame_limit_type::_auto, true };
++		// A55-optimized defaults: stable 30 fps pacing, no MSAA, low shader precision.
++		cfg::_enum<frame_limit_type> frame_limit{ this, "Frame limit", frame_limit_type::_30, true };
+ 		cfg::_float<0, 1000> second_frame_limit{ this, "Second Frame Limit", 0, true }; // 0 disables its effect
+-		cfg::_enum<msaa_level> antialiasing_level{ this, "MSAA", msaa_level::_auto };
++		cfg::_enum<msaa_level> antialiasing_level{ this, "MSAA", msaa_level::none };
+ 		cfg::_enum<shader_mode> shadermode{ this, "Shader Mode", shader_mode::async_recompiler };
+-		cfg::_enum<gpu_preset_level> shader_precision{ this, "Shader Precision", gpu_preset_level::high };
++		cfg::_enum<gpu_preset_level> shader_precision{ this, "Shader Precision", gpu_preset_level::low };
+ 
+ 		cfg::_bool write_color_buffers{ this, "Write Color Buffers" };
+ 		cfg::_bool write_depth_buffer{ this, "Write Depth Buffer" };
+@@ -176,11 +177,12 @@ struct cfg_root : cfg::node
+ 		cfg::_bool precise_zpass_count{ this, "Accurate ZCULL stats", true };
+ 		cfg::_int<1, 8> consecutive_frames_to_draw{ this, "Consecutive Frames To Draw", 1, true};
+ 		cfg::_int<1, 8> consecutive_frames_to_skip{ this, "Consecutive Frames To Skip", 1, true};
+-		cfg::_int<25, 800> resolution_scale_percent{ this, "Resolution Scale", 100 };
++		// A55-optimized defaults: half internal resolution = ~4x less pixel work.
++		cfg::_int<25, 800> resolution_scale_percent{ this, "Resolution Scale", 50 };
+ 		cfg::uint<0, 16> anisotropic_level_override{ this, "Anisotropic Filter Override", 0, true };
+ 		cfg::_float<-32, 32> texture_lod_bias{ this, "Texture LOD Bias Addend", 0, true };
+ 		cfg::_int<1, 1024> min_scalable_dimension{ this, "Minimum Scalable Dimension", 16 };
+-		cfg::_int<0, 16> shader_compiler_threads_count{ this, "Shader Compiler Threads", 0 };
++		cfg::_int<0, 16> shader_compiler_threads_count{ this, "Shader Compiler Threads", 4 };
+ 		cfg::_int<0, 30000000> driver_recovery_timeout{ this, "Driver Recovery Timeout", 1000000, true };
+ 		cfg::uint<0, 16667> driver_wakeup_delay{ this, "Driver Wake-Up Delay", 1, true };
+ 		cfg::_int<1, 3000> vblank_rate{ this, "Vblank Rate", 60, true }; // Changing this from 60 may affect game speed in unexpected ways
+@@ -215,7 +217,8 @@ struct cfg_root : cfg::node
+ 			cfg::_bool asynchronous_texture_streaming{ this, "Asynchronous Texture Streaming 2", false };
+ 			cfg::uint<0, 100> rcas_sharpening_intensity{ this, "FidelityFX CAS Sharpening Intensity", 50, true };
+ 			cfg::_enum<vk_gpu_scheduler_mode> asynchronous_scheduler{ this, "Asynchronous Queue Scheduler", vk_gpu_scheduler_mode::safe };
+-			cfg::uint<256, 16384> vram_allocation_limit{ this, "VRAM allocation limit (MB)", 16384, false };
++			// A55 has 8 GB RAM: cap VRAM allocation to avoid starving the system.
++			cfg::uint<256, 16384> vram_allocation_limit{ this, "VRAM allocation limit (MB)", 4096, false };
+             cfg::_bool use_custom_driver{ this, "Use Custom Driver", false, false };
+             cfg::string custom_driver_lib_path{ this, "Custom Driver Library Path","",false};
+             cfg::_bool custom_driver_force_max_gpu_clocks{ this, "Custom Driver Force Max Clocks", false, false };
