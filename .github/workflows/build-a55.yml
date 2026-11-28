@@ -1,4 +1,4 @@
-name: Build aPS3e A55 optimized v3 (diagnostico)
+name: Build aPS3e A55 optimized v4
 
 on:
   workflow_dispatch:
@@ -24,11 +24,11 @@ jobs:
           yes | "$SDKMAN" --licenses > /dev/null 2>&1 || true
           "$SDKMAN" "platforms;android-35" "build-tools;35.0.0" "cmake;3.22.1" "ndk;27.0.12077973"
 
-      - name: Preparar fuente y aplicar parche A55
+      - name: Preparar fuente y aplicar parche completo A55
         run: |
           cp app/build.gradle.bak app/build.gradle
           echo "android.ndkVersion=27.0.12077973" >> gradle.properties
-          git apply --3way aps3e_a55_optimized.patch
+          git apply --3way aps3e_a55_full.patch
           chmod +x gradlew
 
       - name: Compilar APK debug (con diagnostico)
